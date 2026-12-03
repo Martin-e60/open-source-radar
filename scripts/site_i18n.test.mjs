@@ -18,15 +18,19 @@ function loadI18n(
   };
   page.select = select;
   page.reloads = 0;
+  const documentElement = {};
+  page.documentElement = documentElement;
   const context = {
     window: {},
     navigator,
     localStorage: storage,
     location: { reload() { page.reloads += 1; } },
     document: {
-      documentElement: {},
+      documentElement,
       getElementById: () => select,
-      querySelectorAll: () => [],
+      querySelectorAll: (selector) => (page.elements ?? []).filter((element) =>
+        (selector.includes("[data-i18n]") && element.dataset.i18n) ||
+        (selector.includes("[data-i18n-html]") && element.dataset.i18nHtml)),
     },
   };
   vm.runInNewContext(i18nSource, context);
@@ -295,6 +299,18 @@ test("translated first-pr pages link their own guide chapters", () => {
       }
     }
   }
+});
+
+test("a partly translated page stays fully English", () => {
+  const title = { dataset: { i18n: "firstPr.title" } };
+  const nudge = { dataset: { i18nHtml: "starNudge.firstPr" } };
+  const page = { elements: [title, nudge] };
+  const { locale, messages } = loadI18n("de", undefined, undefined, page);
+
+  assert.equal(locale, "de");
+  assert.equal(page.documentElement.lang, "en");
+  assert.equal(title.textContent, messages.en["firstPr.title"]);
+  assert.equal(nudge.innerHTML, messages.en["starNudge.firstPr"]);
 });
 
 test("footer translate link lands on the guide's translation progress heading", () => {

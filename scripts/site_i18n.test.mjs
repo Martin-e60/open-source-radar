@@ -307,10 +307,22 @@ test("a partly translated page stays fully English", () => {
   const page = { elements: [title, nudge] };
   const { locale, messages } = loadI18n("de", undefined, undefined, page);
 
+  // The test only means something while de translates the nudge but not the first-pr page.
+  assert.ok(!Object.hasOwn(messages.de, "firstPr.title"), "de has no first-pr translation");
+  assert.notEqual(messages.de["starNudge.firstPr"], messages.en["starNudge.firstPr"]);
   assert.equal(locale, "de");
   assert.equal(page.documentElement.lang, "en");
   assert.equal(title.textContent, messages.en["firstPr.title"]);
   assert.equal(nudge.innerHTML, messages.en["starNudge.firstPr"]);
+});
+
+test("a fully translated page keeps its locale", () => {
+  const nudge = { dataset: { i18nHtml: "starNudge.firstPr" } };
+  const page = { elements: [nudge] };
+  const { messages } = loadI18n("de", undefined, undefined, page);
+
+  assert.equal(page.documentElement.lang, "de");
+  assert.equal(nudge.innerHTML, messages.de["starNudge.firstPr"]);
 });
 
 test("footer translate link lands on the guide's translation progress heading", () => {
